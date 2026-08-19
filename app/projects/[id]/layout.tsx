@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, type Project } from "@/lib/api";
 import { ProjectTabs } from "@/components/ProjectTabs";

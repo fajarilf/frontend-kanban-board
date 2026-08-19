@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type Sprint, type Issue } from "@/lib/api";
 import { SprintCard } from "./SprintCard";
+import { useConfirm } from "./ConfirmDialog";
+import { Modal } from "./Modal";
+import { PlusIcon } from "./icons";
 
 export function SprintsClient({ projectId }: { projectId: string }) {
   const [sprints, setSprints] = useState<Sprint[] | null>(null);
@@ -10,6 +13,8 @@ export function SprintsClient({ projectId }: { projectId: string }) {
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const confirm = useConfirm();
 
   function refresh() {
     api.get<Sprint[]>(`/projects/${projectId}/sprints`).then(setSprints);
@@ -40,6 +45,7 @@ export function SprintsClient({ projectId }: { projectId: string }) {
       });
       setName("");
       setGoal("");
+      setModalOpen(false);
       refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "failed to create sprint");
@@ -56,6 +62,13 @@ export function SprintsClient({ projectId }: { projectId: string }) {
   }
 
   async function deleteSprint(sprint: Sprint) {
+    const ok = await confirm({
+      title: "Delete sprint",
+      message: `Delete "${sprint.name}"? Its issues return to the backlog. This cannot be undone.`,
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
     try {
       await api.del(`/sprints/${sprint.id}`);
       refresh();
@@ -66,35 +79,18 @@ export function SprintsClient({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <form onSubmit={createSprint} className="card p-4 mb-6 flex flex-wrap gap-3 items-end">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted">Name</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Sprint 2"
-            className="border-b hairline pb-1 text-sm outline-none focus:border-focus w-40"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted">Goal (optional)</label>
-          <input
-            value={goal}
-            onChange={(e) => setGoal(e.target.value)}
-            placeholder="Ship the reporting page"
-            className="border-b hairline pb-1 text-sm outline-none focus:border-focus w-64"
-          />
-        </div>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-lg font-display">Sprints</h2>
         <button
-          type="submit"
-          disabled={!name.trim()}
-          className="pill-button pill-button-primary disabled:opacity-40"
+          onClick={() => setModalOpen(true)}
+          className="pill-button pill-button-primary flex items-center gap-1.5 py-2 px-4"
         >
-          Create sprint
+          <PlusIcon />
+          New sprint
         </button>
-      </form>
+      </div>
 
-      {error && <p className="text-sm text-error mb-4">{error}</p>}
+      {error && !modalOpen && <p className="text-sm text-error mb-4">{error}</p>}
 
       {sprints === null && <p className="text-slate">Loading…</p>}
       {sprints && sprints.length === 0 && <p className="text-slate">No sprints yet.</p>}
@@ -115,6 +111,45 @@ export function SprintsClient({ projectId }: { projectId: string }) {
           );
         })}
       </div>
+
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="New sprint">
+        <form onSubmit={createSprint} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs text-muted">Name</label>
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Sprint 2"
+              className="border-b border-hairline pb-1 text-sm outline-none focus:border-focus"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs text-muted">Goal (optional)</label>
+            <input
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+              placeholder="Ship the reporting page"
+              className="border-b border-hairline pb-1 text-sm outline-none focus:border-focus"
+            />
+          </div>
+
+          {error && <p className="text-sm text-error">{error}</p>}
+
+          <div className="flex justify-end gap-2 mt-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="pill-button pill-button-outline">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!name.trim()}
+              className="pill-button pill-button-primary disabled:opacity-40"
+            >
+              Create sprint
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

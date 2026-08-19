@@ -79,7 +79,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     const text = await res.text().catch(() => "");
     let message = text;
     try {
-      message = JSON.parse(text).error ?? text;
+      const body = JSON.parse(text);
+      message = (Array.isArray(body.message) ? body.message.join(", ") : body.message) ?? body.error ?? text;
     } catch {
       // not JSON, keep raw text
     }

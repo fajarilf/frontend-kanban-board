@@ -88,14 +88,15 @@ h1, h2, h3, h4 {
   background: transparent;
 }
 
+.pill-button-danger {
+  background: var(--color-error);
+  color: white;
+}
+
 .card {
   background: var(--color-canvas);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
-}
-
-.hairline {
-  border-color: var(--color-hairline);
 }
 
 ::selection {

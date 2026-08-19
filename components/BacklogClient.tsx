@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { api, type Issue, type Sprint } from "@/lib/api";
 import { IssueForm, type NewIssueInput } from "./IssueForm";
 import { TYPE_META, PRIORITY_META } from "./meta";
+import { Modal } from "./Modal";
+import { PlusIcon } from "./icons";
 
 export function BacklogClient({ projectId, projectKey }: { projectId: string; projectKey: string }) {
   const [issues, setIssues] = useState<Issue[] | null>(null);
   const [sprints, setSprints] = useState<Sprint[]>([]);
-  const [showForm, setShowForm] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export function BacklogClient({ projectId, projectKey }: { projectId: string; pr
   async function createIssue(input: NewIssueInput) {
     const issue = await api.post<Issue>(`/projects/${projectId}/issues`, input);
     setIssues((prev) => [...(prev ?? []), issue]);
-    setShowForm(false);
+    setModalOpen(false);
   }
 
   async function assignToSprint(issue: Issue, sprintId: string) {
@@ -38,31 +40,26 @@ export function BacklogClient({ projectId, projectKey }: { projectId: string; pr
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-display">Backlog</h2>
         <button
-          onClick={() => setShowForm((v) => !v)}
-          className="pill-button pill-button-outline text-xs py-1.5 px-3"
+          onClick={() => setModalOpen(true)}
+          className="pill-button pill-button-primary flex items-center gap-1.5 py-2 px-4"
         >
-          {showForm ? "Cancel" : "+ Add issue"}
+          <PlusIcon />
+          New issue
         </button>
       </div>
-
-      {showForm && (
-        <div className="max-w-md mb-4">
-          <IssueForm onSubmit={createIssue} onCancel={() => setShowForm(false)} />
-        </div>
-      )}
 
       {error && <p className="text-sm text-error mb-3">{error}</p>}
 
       {issues === null && <p className="text-slate">Loading…</p>}
-      {issues && issues.length === 0 && !showForm && (
+      {issues && issues.length === 0 && (
         <p className="text-slate">Backlog is empty — every issue is in a sprint.</p>
       )}
 
-      <div className="border-t hairline">
+      <div className="border-t border-hairline">
         {issues?.map((issue) => (
           <div
             key={issue.id}
-            className="flex items-center gap-4 py-3 border-b hairline text-sm"
+            className="flex items-center gap-4 py-3 border-b border-hairline text-sm"
           >
             <span className="text-xs font-mono text-muted w-16 shrink-0">
               {projectKey}-{issue.number}
@@ -103,6 +100,10 @@ export function BacklogClient({ projectId, projectKey }: { projectId: string; pr
           </div>
         ))}
       </div>
+
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="New issue">
+        <IssueForm onSubmit={createIssue} onCancel={() => setModalOpen(false)} bare />
+      </Modal>
     </div>
   );
 }

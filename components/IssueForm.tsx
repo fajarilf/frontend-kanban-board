@@ -15,9 +15,12 @@ export interface NewIssueInput {
 export function IssueForm({
   onSubmit,
   onCancel,
+  bare = false,
 }: {
   onSubmit: (input: NewIssueInput) => Promise<void>;
   onCancel: () => void;
+  /** Drop the form's own card border/background — for when a parent (e.g. Modal) already provides one. */
+  bare?: boolean;
 }) {
   const [title, setTitle] = useState("");
   const [type, setType] = useState<IssueType>("TASK");
@@ -51,13 +54,13 @@ export function IssueForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card p-3 mb-2 flex flex-col gap-2">
+    <form onSubmit={handleSubmit} className={bare ? "flex flex-col gap-2" : "card p-3 mb-2 flex flex-col gap-2"}>
       <input
         autoFocus
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Issue title"
-        className="border-b hairline pb-1 text-sm outline-none focus:border-focus"
+        className="border-b border-hairline pb-1 text-sm outline-none focus:border-focus"
       />
       <div className="flex flex-wrap gap-2 text-xs">
         <select
